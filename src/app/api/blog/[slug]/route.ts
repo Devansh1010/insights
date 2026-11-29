@@ -10,7 +10,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
     try {
         const { slug } = await params
 
-        const auth = await VerifyUser()
+        const { user } = await VerifyUser()
 
         await dbConnect()
 
@@ -118,7 +118,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
         }
 
 
-        if (!blogData.author._id.equals(auth.user?._id) || !auth.user) {
+        if (!blogData.author._id.equals(user?._id) || !user) {
             await Blog.findOneAndUpdate({ slug }, { $inc: { views: 1 } });
         }
 
@@ -131,7 +131,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
             },
             StatusCode.OK
         )
-        
+
     } catch (error: unknown) {
         console.error("Error getting blog:", error)
 
@@ -210,7 +210,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ sl
             blog.tags = Array.isArray(tags) ? tags : []
         }
 
-        
+
         // Detect transition from draft -> published and award badges accordingly
         const wasPublished = blog.isPublished;
 
@@ -284,8 +284,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ sl
 
                     const res = await badgeService.default.awardBadgeToUser(String(blog.author), badgeId);
 
-                    if (!res.success) {
-                        console.warn('Badge awarding skipped:', res.message);
+                    if (!res) {
+                        console.warn('Badge awarding skipped:', res);
                     }
 
                 }

@@ -12,6 +12,6 @@ export async function VerifyUser() {
 
   return {
     success: true,
-    user: session.user
+    user: session.user,
   }
 }

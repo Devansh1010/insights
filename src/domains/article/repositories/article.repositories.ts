@@ -106,9 +106,9 @@ export const writeArticle = async ({
                             // award via central badge service (enforces uniqueness/maxAwards)
                             const badgeService = await import('@/domains/badges/utils/badgeService');
                             const res = await badgeService.default.awardBadgeToUser(String(author), badgeId);
-                            if (!res.success) {
-                                console.warn('Badge awarding skipped:', res.message);
-                            }
+                            // if (!res.success) {
+                            //     console.warn('Badge awarding skipped:', res.message);
+                            // }
                         }
                     }
                 } catch (e) {

@@ -20,11 +20,11 @@ export async function POST(req: NextRequest) {
 
     const res = await badgeService.awardFoundingMembers(limit)
 
-    if (!res.success) {
-      return createResponse({ success: false, message: res.message ?? 'Error Occured' }, StatusCode.INTERNAL_ERROR)
+    if (!res.ok) {
+      return createResponse({ success: false, message: 'Error Occured' }, StatusCode.INTERNAL_ERROR)
     }
 
-    return createResponse({ success: true, message: 'Found badges', data: res.results }, StatusCode.OK)
+    return createResponse({ success: true, message: 'Found badges', data: res }, StatusCode.OK)
   } catch (error) {
     console.error('Error awarding founding members', error)
     return createResponse({ success: false, message: 'Internal Server Error' }, StatusCode.INTERNAL_ERROR)

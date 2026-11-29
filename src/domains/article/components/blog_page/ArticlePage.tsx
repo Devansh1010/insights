@@ -6,6 +6,7 @@ import { useArticle } from '@/domains/article/hooks/useArticle';
 
 import ArticlePageLoader from './_components/loader/ArticlePageLoader';
 import { ArticleListError } from '@/domains/explore/components/error/ListArticleError';
+import { useArticlePageEvent } from '../../../analytics/hooks/track/useArticlePageEvent';
 
 
 const ArticlePage = ({ slug }: { slug: string }) => {
@@ -17,9 +18,12 @@ const ArticlePage = ({ slug }: { slug: string }) => {
         refetchArticles
     } = useArticle(slug);
 
+    useArticlePageEvent(article?._id)
+
     if (isArticleFetching) { return <ArticlePageLoader /> };
 
     if (isErrorOccured) { return <ArticleListError reset={refetchArticles} /> };
+
     return (
         <div className="min-h-screen bg-background">
             <Header articleSlug={slug} />

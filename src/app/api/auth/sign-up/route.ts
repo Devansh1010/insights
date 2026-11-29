@@ -3,13 +3,30 @@ import { dbConnect } from '@/lib/db'
 import User from '@/models/user_models/user.model'
 import { createResponse, StatusCode } from '@/lib/createResponse'
 import { sendVerification } from '@/helpers/sendVerificationEmail'
+import { registerInputValidations } from '@/schemas/auth.schema'
 
 export async function POST(request: Request) {
+  //Connect the DB.
   await dbConnect()
-  
-  try {
-    const { username, email, password } = await request.json()
 
+  try {
+    //Destructure the Data
+    const data = await request.json()
+
+    //Validate the Data
+    const { username, email, password } = registerInputValidations.parse(data)
+
+    if (!username || !email || !password) {
+      return createResponse(
+        {
+          success: false,
+          message: 'missing fields',
+        },
+        StatusCode.UNAUTHORIZED
+      )
+    }
+
+    //Check if User already exist or not
     const existingUserVerifiedByUsername = await User.findOne({
       username,
       isVerified: true,
@@ -22,16 +39,6 @@ export async function POST(request: Request) {
           message: 'Username is already taken',
         },
         StatusCode.BAD_REQUEST
-      )
-    }
-
-    if (!username || !email || !password) {
-      return createResponse(
-        {
-          success: false,
-          message: 'missing fields',
-        },
-        StatusCode.UNAUTHORIZED
       )
     }
 
@@ -51,7 +58,7 @@ export async function POST(request: Request) {
       } else {
         const hashedPassword = await bcrypt.hash(password, 10)
 
-        const updatedAdminDetails = await User.findOneAndUpdate(
+        const updatedUserDetails = await User.findOneAndUpdate(
           { email },
           {
             username,
@@ -60,10 +67,10 @@ export async function POST(request: Request) {
             verifyCode,
             verifyExpiry: new Date(Date.now() + 3600000),
           },
-          { new: true, runValidators: false }
+          { new: true, runValidators: true }
         )
 
-        if (!updatedAdminDetails)
+        if (!updatedUserDetails)
           return createResponse(
             {
               success: false,
@@ -72,15 +79,16 @@ export async function POST(request: Request) {
             StatusCode.CONFLICT
           )
 
+        //send email
         const emailResponce = await sendVerification(email, username, verifyCode)
 
         if (!emailResponce.success) {
           return createResponse(
             {
               success: false,
-              message: emailResponce.message,
+              message: `User has been created, But we are not able to send the email to you: ${emailResponce.message}`,
             },
-            StatusCode.INTERNAL_ERROR
+            StatusCode.OK
           )
         }
 
@@ -108,20 +116,25 @@ export async function POST(request: Request) {
         isVerified: false,
       })
 
-      // Badge assignment is handled by the dedicated badges flow/service.
-      // Founding member awarding and other strategic badge logic should be executed
-      // by the badges service (e.g. via an admin endpoint or background job) instead
-      // of inline during sign-up to keep responsibilities separated.
-
       const emailResponce = await sendVerification(email, username, verifyCode)
+
+      if (!createdUser) {
+        return createResponse(
+          {
+            success: false,
+            message: "User not created",
+          },
+          StatusCode.CONFLICT
+        )
+      }
 
       if (!emailResponce.success) {
         return createResponse(
           {
             success: false,
-            message: emailResponce.message,
+            message: `User has been created, But we are not able to send the email to you: ${emailResponce.message}`,
           },
-          StatusCode.INTERNAL_ERROR
+          StatusCode.OK
         )
       }
 

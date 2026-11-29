@@ -1,18 +1,27 @@
 import User from '@/models/user_models/user.model'
-import { z } from 'zod'
 import { verifySchema } from '@/lib/schemas/auth/verifySchema'
 import { dbConnect } from '@/lib/db'
 import { createResponse, StatusCode } from '@/lib/createResponse'
 
-const verifyQuerySchema = z.object({
-  code: verifySchema,
-})
 
 export async function POST(request: Request) {
   await dbConnect()
 
   try {
-    const { username, verifyCode } = await request.json()
+    const data = await request.json();
+
+    //Validate Data
+    const { username, verifyCode } = verifySchema.parse(data)
+
+    if (!username || !verifyCode) {
+      return createResponse(
+        {
+          success: false,
+          message: 'missing fields',
+        },
+        StatusCode.UNAUTHORIZED
+      )
+    }
 
     const user = await User.findOne({ username }).populate('verifyCode verifyExpiry')
 

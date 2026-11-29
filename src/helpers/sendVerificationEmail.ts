@@ -6,13 +6,21 @@ export async function sendVerification(email: string, username: string, verifyCo
     const { data, error } = await resend.emails.send({
       from: 'onboarding@resend.dev',
       to: email,
-      subject: 'Verification Code || TeamUp',
+      subject: 'Verification Code || Insights',
       react: verificationEmail({ username, otp: verifyCode }),
     })
 
-    return {
-      success: true,
-      message: 'Email sent successfully',
+    if (data) {
+      return {
+        success: true,
+        message: 'Email sent successfully',
+      }
+    } else {
+      return {
+        success: false,
+        message: 'Email sent successfully',
+        error: error
+      }
     }
   } catch (emailError) {
     console.log('Error sending Email', emailError)

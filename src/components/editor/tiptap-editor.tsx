@@ -96,9 +96,7 @@ const extensions = [
     Bold,
     BulletList,
     Code,
-    CodeBlock.configure({
-        lowlight: lowlight,
-    }),
+    CodeBlock,
     CodeView,
     FontFamily,
     FontSize,

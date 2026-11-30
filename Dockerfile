@@ -4,7 +4,7 @@ WORKDIR /app
 
 # Install dependencies using lockfile
 COPY package.json package-lock.json* ./
-RUN npm ci
+RUN npm install
 
 # Copy source and build production bundle
 COPY . .

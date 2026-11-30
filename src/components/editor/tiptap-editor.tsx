@@ -1,3 +1,5 @@
+'use client'
+
 import { RichTextProvider } from 'reactjs-tiptap-editor'
 import { EditorContent, useEditor } from "@tiptap/react";
 

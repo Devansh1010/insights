@@ -1,9 +1,14 @@
 # Build Stage
 FROM node:26-alpine AS builder
 WORKDIR /app
-COPY package*.json ./
-RUN npm install
+
+# Install dependencies using lockfile
+COPY package.json package-lock.json* ./
+RUN npm ci
+
+# Copy source and build production bundle
 COPY . .
+ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 RUN npm prune --omit=dev
 
@@ -11,13 +16,19 @@ RUN npm prune --omit=dev
 FROM node:26-alpine AS runner
 WORKDIR /app
 
-# Only copy what is absolutely necessary for production
-COPY --from=builder /app/package*.json ./
-COPY --from=builder /app/.next ./.next
-COPY --from=builder /app/public ./public
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/next.config.ts ./ 
-
 ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+ENV PORT=3000
+
+RUN addgroup -S nextjs && adduser -S nextjs -G nextjs
+
+COPY --from=builder --chown=nextjs:nextjs /app/package.json ./
+COPY --from=builder --chown=nextjs:nextjs /app/next.config.ts ./
+COPY --from=builder --chown=nextjs:nextjs /app/public ./public
+COPY --from=builder --chown=nextjs:nextjs /app/.next ./.next
+COPY --from=builder --chown=nextjs:nextjs /app/node_modules ./node_modules
+
+USER nextjs
 EXPOSE 3000
+
 CMD ["npm", "start"]
